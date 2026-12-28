@@ -31,6 +31,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'passing_score',
     'show_result_immediately',
     'status',
+    'model_ujian',
+    'tipe_acak',
+    'jumlah_soal_acak',
+    'tingkat_kesulitan_acak',
 ])]
 class Exam extends Model
 {
@@ -111,5 +115,13 @@ class Exam extends Model
     public function attempts(): HasMany
     {
         return $this->hasMany(ExamAttempt::class);
+    }
+
+    /**
+     * @return HasMany<ExamToken, $this>
+     */
+    public function tokens(): HasMany
+    {
+        return $this->hasMany(ExamToken::class);
     }
 }

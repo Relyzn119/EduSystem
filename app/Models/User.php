@@ -113,4 +113,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     {
         return $this->hasMany(Certificate::class);
     }
+
+    /**
+     * @return HasMany<ExamToken, $this>
+     */
+    public function examTokens(): HasMany
+    {
+        return $this->hasMany(ExamToken::class);
+    }
 }

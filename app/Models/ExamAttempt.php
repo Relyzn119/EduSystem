@@ -7,7 +7,22 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['exam_id', 'user_id', 'started_at', 'submitted_at', 'status', 'total_score', 'violation_count'])]
+#[Fillable([
+    'exam_id',
+    'user_id',
+    'exam_token_id',
+    'started_at',
+    'duration_minutes',
+    'submitted_at',
+    'status',
+    'total_soal',
+    'jawaban_benar',
+    'jawaban_salah',
+    'jawaban_kosong',
+    'total_score',
+    'nomor_sertifikat',
+    'violation_count',
+])]
 class ExamAttempt extends Model
 {
     /**
@@ -36,6 +51,14 @@ class ExamAttempt extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<ExamToken, $this>
+     */
+    public function examToken(): BelongsTo
+    {
+        return $this->belongsTo(ExamToken::class);
     }
 
     /**

@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'selected_option_id',
     'essay_answer',
     'is_flagged',
+    'is_benar',
     'score',
     'graded_by',
     'graded_at',
@@ -26,6 +27,7 @@ class ExamAnswer extends Model
     {
         return [
             'is_flagged' => 'boolean',
+            'is_benar' => 'boolean',
             'score' => 'decimal:2',
             'graded_at' => 'datetime',
         ];

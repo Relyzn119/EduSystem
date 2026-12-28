@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
 import {
+    Award,
     BookOpenCheck,
     Building2,
     CalendarCheck2,
@@ -74,6 +75,11 @@ const navGroups = computed<NavGroup[]>(() => {
                     title: 'Pengumuman & Sertifikat',
                     href: '/admin/announcements',
                     icon: Megaphone,
+                },
+                {
+                    title: 'Pengaturan Sertifikat',
+                    href: '/admin/certificates/settings',
+                    icon: Award,
                 },
             ],
         });

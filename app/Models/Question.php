@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['subject_id', 'created_by', 'type', 'difficulty', 'body', 'explanation', 'image_path', 'default_score', 'answer_key_text', 'is_olympiad'])]
+#[Fillable(['subject_id', 'created_by', 'type', 'difficulty', 'body', 'explanation', 'image_path', 'default_score', 'answer_key_text', 'is_olympiad', 'is_selected'])]
 class Question extends Model
 {
     /**
@@ -20,6 +20,7 @@ class Question extends Model
             'type' => QuestionType::class,
             'default_score' => 'decimal:2',
             'is_olympiad' => 'boolean',
+            'is_selected' => 'boolean',
         ];
     }
 
