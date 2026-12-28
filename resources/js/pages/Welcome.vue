@@ -475,7 +475,7 @@ function submitInquiry(): void {
                             class="flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-md ring-1 ring-sky-200/60 transition-all"
                         >
                             <img
-                                src="/images/logo-mark.png"
+                                src="/images/logo-mark.png?v=2"
                                 alt="Logo Methodist"
                                 class="size-full object-contain"
                             />
@@ -1741,7 +1741,7 @@ function submitInquiry(): void {
                             class="flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-md"
                         >
                             <img
-                                src="/images/logo-mark.png"
+                                src="/images/logo-mark.png?v=2"
                                 alt="Logo Methodist"
                                 class="size-full object-contain"
                             />

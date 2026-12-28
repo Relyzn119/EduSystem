@@ -1,0 +1,1 @@
+import{b as e,bt as t,m as n,vt as r,z as i}from"./runtime-dom.esm-bundler-BDbVORaQ.js";import{T as a,ut as o}from"./app-C29mFc-k.js";var s=e({__name:`Spinner`,props:{class:{type:[Boolean,null,String,Object,Array]}},setup(e){let s=e;return(e,c)=>(i(),n(r(a),{role:`status`,"aria-label":`Loading`,class:t(r(o)(`size-4 animate-spin`,s.class))},null,8,[`class`]))}});export{s as t};

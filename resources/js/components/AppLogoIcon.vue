@@ -14,7 +14,7 @@ defineProps<Props>();
 
 <template>
     <img
-        src="/images/logo-mark.png"
+        src="/images/logo-mark.png?v=2"
         alt="Logo Methodist Ujian & Olimpiade"
         :class="['object-contain', className]"
         v-bind="$attrs"
