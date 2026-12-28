@@ -27,7 +27,7 @@ test('public certificate verification returns valid certificate', function () {
         'certificate_code' => 'OLM-TEST-9001',
         'recipient_name' => 'Alya Putri',
         'school_name' => 'SMAN 2 Bandung',
-        'event_title' => 'Cendekia Science Olympiad 2027',
+        'event_title' => 'Methodist Science Olympiad 2027',
         'subject_name' => 'Matematika',
         'achievement' => 'Juara 1 — Medali Emas',
         'issued_at' => '2026-12-01',

@@ -33,7 +33,7 @@ class DatabaseSeeder extends Seeder
         $hostSchool = School::firstOrCreate(
             ['npsn' => '20260001'],
             [
-                'name' => 'SMA Negeri 1 Cendekia Nusantara',
+                'name' => 'SMA Methodist',
                 'level' => 'SMA',
                 'city' => 'Bandung',
                 'is_host' => true,
@@ -254,11 +254,11 @@ class DatabaseSeeder extends Seeder
 
             // Olympiad Events
             $featuredEvent = OlympiadEvent::firstOrCreate(
-                ['slug' => 'cendekia-science-olympiad-2027'],
+                ['slug' => 'methodist-science-olympiad-2027'],
                 [
-                    'title' => 'Cendekia Science Olympiad 2027',
+                    'title' => 'Methodist Science Olympiad 2027',
                     'subtitle' => 'Kompetisi Sains & Matematika Tingkat Nasional Antar Pelajar SMA/SMK/MA',
-                    'description' => 'Ajang tahunan yang diselenggarakan oleh SMA Negeri 1 Cendekia Nusantara dan terbuka bagi seluruh pelajar dari berbagai sekolah di Indonesia. Dilengkapi sistem CBT anti-curang, soal berstandar olimpiade dengan notasi LaTeX, serta e-sertifikat terverifikasi.',
+                    'description' => 'Ajang tahunan yang diselenggarakan oleh SMA Methodist dan terbuka bagi seluruh pelajar dari berbagai sekolah di Indonesia. Dilengkapi sistem CBT anti-curang, soal berstandar olimpiade dengan notasi LaTeX, serta e-sertifikat terverifikasi.',
                     'theme_badge' => 'Pendaftaran Dibuka',
                     'registration_start' => now()->subDays(5),
                     'registration_end' => now()->addDays(25),
@@ -331,7 +331,7 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'school_id' => $externalSchools[0]->id,
-                    'registration_code' => 'CSO27-MTK-0001',
+                    'registration_code' => 'MSO27-MTK-0001',
                     'status' => 'verified',
                     'registered_at' => now()->subDays(2),
                 ],
@@ -344,7 +344,7 @@ class DatabaseSeeder extends Seeder
                 ],
                 [
                     'school_id' => $hostSchool->id,
-                    'registration_code' => 'CSO27-FIS-0002',
+                    'registration_code' => 'MSO27-FIS-0002',
                     'status' => 'verified',
                     'registered_at' => now()->subDay(),
                 ],
@@ -372,7 +372,7 @@ class DatabaseSeeder extends Seeder
             $schoolExam->proctors()->sync([$guru->id, $pengawas->id]);
 
             $olympiadExam = Exam::create([
-                'title' => 'Penyisihan CSO 2027 - Bidang Matematika',
+                'title' => 'Penyisihan MSO 2027 - Bidang Matematika',
                 'type' => ExamType::Olympiad,
                 'subject_id' => $subjects['MTK']->id,
                 'olympiad_round_id' => $round1->id,
@@ -380,7 +380,7 @@ class DatabaseSeeder extends Seeder
                 'duration_minutes' => 120,
                 'starts_at' => now()->addDays(35)->setTime(8, 0),
                 'ends_at' => now()->addDays(35)->setTime(10, 0),
-                'token' => 'CSO27X',
+                'token' => 'MSO27X',
                 'token_expires_at' => now()->addDays(35)->setTime(10, 0),
                 'score_correct' => 4,
                 'score_wrong' => -1,
@@ -402,7 +402,7 @@ class DatabaseSeeder extends Seeder
                     'recipient_name' => 'Raka Mahendra',
                     'school_name' => 'SMAN 3 Bandung',
                     'olympiad_event_id' => $featuredEvent->id,
-                    'event_title' => 'Cendekia Science Olympiad 2026',
+                    'event_title' => 'Methodist Science Olympiad 2026',
                     'subject_name' => 'Matematika',
                     'achievement' => 'Juara 1 — Medali Emas',
                     'issued_at' => now()->subMonths(6)->toDateString(),
@@ -414,9 +414,9 @@ class DatabaseSeeder extends Seeder
                 [
                     'user_id' => $internalStudent->id,
                     'recipient_name' => 'Nadia Putri Pratama',
-                    'school_name' => 'SMA Negeri 1 Cendekia Nusantara',
+                    'school_name' => 'SMA Methodist',
                     'olympiad_event_id' => $featuredEvent->id,
-                    'event_title' => 'Cendekia Science Olympiad 2026',
+                    'event_title' => 'Methodist Science Olympiad 2026',
                     'subject_name' => 'Fisika',
                     'achievement' => 'Juara 2 — Medali Perak',
                     'issued_at' => now()->subMonths(6)->toDateString(),
@@ -427,9 +427,9 @@ class DatabaseSeeder extends Seeder
 
         // Public announcements
         Announcement::firstOrCreate(
-            ['slug' => 'pembukaan-pendaftaran-cso-2027'],
+            ['slug' => 'pembukaan-pendaftaran-mso-2027'],
             [
-                'title' => 'Pembukaan Pendaftaran Cendekia Science Olympiad 2027',
+                'title' => 'Pembukaan Pendaftaran Methodist Science Olympiad 2027',
                 'category' => 'olimpiade',
                 'summary' => 'Pendaftaran peserta dari seluruh SMA/SMK/MA se-Indonesia resmi dibuka secara daring dan gratis.',
                 'body' => 'Peserta dapat membuat akun secara mandiri menggunakan menu Daftar Peserta, memilih asal sekolah, lalu mendaftar pada bidang lomba yang diminati.',

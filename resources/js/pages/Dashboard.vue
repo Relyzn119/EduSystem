@@ -273,7 +273,7 @@ function formatDate(dateString: string | null): string {
                 <p class="mt-1 text-sm text-blue-100/80">
                     {{
                         user?.school?.name ??
-                        'SMA Negeri 1 Cendekia Nusantara'
+                        'SMA Methodist'
                     }}
                     <span v-if="user?.classroom">
                         &bull; Kelas {{ user.classroom.name }}
