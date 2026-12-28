@@ -1,443 +1,1802 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
-import { dashboard, login } from '@/routes';
-import { register } from '@/routes';
+import {
+    ArrowRight,
+    Award,
+    BookOpen,
+    BookOpenCheck,
+    Building2,
+    CalendarDays,
+    CheckCircle2,
+    ChevronDown,
+    Clock,
+    FileCheck2,
+    GraduationCap,
+    Layers,
+    Leaf,
+    LockKeyhole,
+    Mail,
+    MapPin,
+    Menu,
+    PhoneCall,
+    Quote,
+    Search,
+    ShieldCheck,
+    Sigma,
+    Star,
+    Trophy,
+    Users,
+    X,
+    XCircle,
+} from '@lucide/vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
+import MathText from '@/components/MathText.vue';
+import { dashboard, login, register } from '@/routes';
+
+type SubjectItem = {
+    id: number;
+    code: string;
+    name: string;
+    description?: string | null;
+    color?: string | null;
+};
+
+type RoundItem = {
+    id: number;
+    name: string;
+    round_order: number;
+    starts_at: string | null;
+    ends_at: string | null;
+    description: string | null;
+};
+
+type EventItem = {
+    id: number;
+    title: string;
+    slug: string;
+    subtitle: string | null;
+    description: string | null;
+    theme_badge: string | null;
+    registration_start: string;
+    registration_end: string;
+    event_date: string | null;
+    quota: number | null;
+    fee_amount: number;
+    status: string;
+    is_featured: boolean;
+    registrations_count: number;
+    subjects: SubjectItem[];
+    rounds?: RoundItem[];
+};
+
+type AnnouncementItem = {
+    id: number;
+    title: string;
+    slug: string;
+    category: string;
+    summary: string;
+    is_pinned: boolean;
+    published_at: string | null;
+};
+
+type SampleQuestion = {
+    id: number;
+    body: string;
+    difficulty: string;
+    subject: SubjectItem;
+    options: Array<{
+        id: number;
+        label: string;
+        body: string;
+    }>;
+};
+
+type CertificateResult = {
+    certificate_code: string;
+    recipient_name: string;
+    school_name: string;
+    event_title: string;
+    subject_name: string;
+    achievement: string;
+    issued_at: string;
+    is_valid: boolean;
+};
+
+const props = defineProps<{
+    hostSchool: {
+        id: number;
+        name: string;
+        city: string | null;
+        address: string | null;
+    } | null;
+    featuredEvent: EventItem | null;
+    events: EventItem[];
+    olympiadFields: SubjectItem[];
+    announcements: AnnouncementItem[];
+    sampleQuestion: SampleQuestion | null;
+    stats: {
+        participants: number;
+        schools: number;
+        events: number;
+        fields: number;
+        questions: number;
+    };
+}>();
+
+const mobileMenuOpen = ref(false);
+const isScrolled = ref(false);
+const selectedDemoOption = ref<string | null>(null);
+const openFaqIndex = ref<number | null>(0);
+
+const certificateCode = ref('');
+const certificateLoading = ref(false);
+const certificateError = ref<string | null>(null);
+const certificateResult = ref<CertificateResult | null>(null);
+
+const contactName = ref('');
+const contactEmail = ref('');
+const contactMessage = ref('');
+const contactSubmitted = ref(false);
+
+const hostSchoolName = computed(
+    () => props.hostSchool?.name ?? 'SMA Negeri 1 Cendekia Nusantara',
+);
+
+const navLinks = [
+    { label: 'Event', href: '#event' },
+    { label: 'Bidang', href: '#bidang' },
+    { label: 'Demo Soal', href: '#demo-soal' },
+    { label: 'Alur', href: '#alur' },
+    { label: 'Pengumuman', href: '#pengumuman' },
+    { label: 'Cek Sertifikat', href: '#sertifikat' },
+    { label: 'FAQ', href: '#faq' },
+];
+
+const heroImage =
+    'https://images.unsplash.com/photo-1588072432836-e10032774350?q=80&w=2072&auto=format&fit=crop';
+const aboutImage =
+    'https://images.unsplash.com/photo-1503676260728-1c00da094a0b?q=80&w=2022&auto=format&fit=crop';
+
+const programImages = [
+    'https://images.unsplash.com/photo-1544367567-0f2fcb009e0b?q=80&w=2120&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1502086223501-7ea6ecd79368?q=80&w=2038&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?q=80&w=2070&auto=format&fit=crop',
+];
+
+const galleryItems = [
+    {
+        url: 'https://images.unsplash.com/photo-1540479859555-17af45c78602?q=80&w=2070&auto=format&fit=crop',
+        caption: 'Pelaksanaan CBT Terpadu',
+    },
+    {
+        url: 'https://images.unsplash.com/photo-1560421683-6856ea585c78?q=80&w=2069&auto=format&fit=crop',
+        caption: 'Pembinaan Peserta Olimpiade',
+    },
+    {
+        url: 'https://images.unsplash.com/photo-1596464716127-f2a82984de30?q=80&w=2070&auto=format&fit=crop',
+        caption: 'Evaluasi & Analisis Soal',
+    },
+    {
+        url: 'https://images.unsplash.com/photo-1587654780291-39c9404d746b?q=80&w=2070&auto=format&fit=crop',
+        caption: 'Penganugerahan Juara & Medali',
+    },
+];
+
+const announcementAvatars = [
+    'https://i.pravatar.cc/150?u=1',
+    'https://i.pravatar.cc/150?u=2',
+    'https://i.pravatar.cc/150?u=3',
+];
+
+const programCards = computed(() => {
+    const dbCards = props.events.slice(0, 3).map((event, index) => ({
+        id: `event-${event.id}`,
+        badge: statusMeta(event.status).label,
+        title: event.title,
+        description: event.description ?? event.subtitle ?? '',
+        meta: `${formatDate(event.event_date)} • ${formatCurrency(event.fee_amount)}`,
+        subjects: event.subjects.map((subject) => subject.name),
+        quota: `${event.registrations_count} / ${event.quota ?? '∞'} peserta`,
+        image: programImages[index % programImages.length],
+    }));
+
+    if (dbCards.length < 3) {
+        dbCards.push({
+            id: 'school-cbt',
+            badge: 'Internal Sekolah',
+            title: 'Ujian Sekolah Berbasis CBT',
+            description:
+                'Pelaksanaan Penilaian Tengah Semester (PTS), Penilaian Akhir Semester (PAS), serta tryout terintegrasi berbasis kelas dan mata pelajaran.',
+            meta: 'Semester Aktif • Token Sesi',
+            subjects: ['Pilihan Ganda', 'Esai LaTeX', 'Monitoring Pengawas'],
+            quota: `${props.stats.questions} soal tersedia`,
+            image: programImages[2],
+        });
+    }
+
+    return dbCards;
+});
+
+const steps = [
+    {
+        number: '01',
+        title: 'Buat Akun Peserta',
+        description:
+            'Siswa dari sekolah mana pun cukup mendaftar satu kali secara mandiri melalui tombol Daftar Peserta.',
+        icon: Users,
+    },
+    {
+        number: '02',
+        title: 'Pilih Event & Bidang',
+        description:
+            'Tentukan event olimpiade aktif dan bidang lomba yang diminati untuk mendapatkan kode registrasi unik.',
+        icon: Trophy,
+    },
+    {
+        number: '03',
+        title: 'Ikuti Ujian CBT',
+        description:
+            'Masuk menggunakan token sesi ke ruang ujian layar penuh dengan dukungan rumus LaTeX & pengawasan langsung.',
+        icon: BookOpenCheck,
+    },
+    {
+        number: '04',
+        title: 'Raih Peringkat & Sertifikat',
+        description:
+            'Hasil pilihan ganda otomatis, esai dinilai secara objektif, dan e-sertifikat dapat diverifikasi publik.',
+        icon: Award,
+    },
+];
+
+const features = [
+    {
+        title: 'Dukungan Rumus LaTeX / KaTeX',
+        description:
+            'Soal pilihan ganda maupun esai menampilkan persamaan matematika, fisika, dan kimia secara tajam tanpa gambar buram.',
+        icon: Sigma,
+    },
+    {
+        title: 'Multi-Role Fleksibel',
+        description:
+            'Dimulai dengan 4 role inti (Admin, Guru, Pengawas, Siswa) berbasis Spatie Permission. Guru dapat merangkap Pengawas, dan siap ditambah role Juri.',
+        icon: Layers,
+    },
+    {
+        title: 'Pengawasan & Anti-Cheat',
+        description:
+            'Token sesi dinamis, acak soal/opsi, serta pencatatan otomatis perpindahan tab dan keluar mode fullscreen untuk pengawas.',
+        icon: ShieldCheck,
+    },
+    {
+        title: 'Olimpiade Lintas Sekolah',
+        description:
+            'Dirancang agar 1 sekolah penyelenggara dapat menerima pendaftar dari berbagai sekolah lain dalam satu sistem terpadu.',
+        icon: Building2,
+    },
+    {
+        title: 'PG Otomatis & Siap Esai',
+        description:
+            'Skor pilihan ganda dihitung instan dengan aturan fleksibel (+4/-1/0 untuk olimpiade atau KKM untuk ujian sekolah).',
+        icon: FileCheck2,
+    },
+    {
+        title: 'Verifikasi Sertifikat Publik',
+        description:
+            'Setiap e-sertifikat memiliki kode unik sehingga sekolah asal maupun instansi luar dapat memvalidasi keasliannya secara daring.',
+        icon: Star,
+    },
+];
+
+const faqs = [
+    {
+        question:
+            'Apakah siswa dari luar sekolah penyelenggara bisa ikut olimpiade?',
+        answer: 'Tentu bisa. Sistem ini dirancang khusus agar peserta dari SMA/SMK/MA mana pun dapat mendaftar secara mandiri, mengisi asal sekolah, dan mengikuti babak olimpiade sesuai jadwal.',
+    },
+    {
+        question: 'Apakah sistem ini juga dipakai untuk ujian sekolah biasa?',
+        answer: 'Ya. Platform menggabungkan Ujian Sekolah internal (berbasis kelas & semester) serta Event Olimpiade publik dalam satu engine CBT yang sama, dengan aturan skor yang berbeda.',
+    },
+    {
+        question: 'Tipe soal apa saja yang didukung?',
+        answer: 'Tahap awal difokuskan pada Pilihan Ganda (dengan penilaian otomatis) dan soal Esai/Uraian. Keduanya mendukung penulisan rumus matematika, fisika, maupun kimia menggunakan format LaTeX/KaTeX.',
+    },
+    {
+        question: 'Bagaimana cara memverifikasi keaslian e-sertifikat?',
+        answer: 'Cukup masukkan kode sertifikat (misalnya OLM-2026-0001) pada kolom Cek Sertifikat di halaman ini. Sistem akan menampilkan nama penerima, asal sekolah, bidang lomba, serta status validitasnya.',
+    },
+    {
+        question: 'Apakah seorang guru bisa merangkap tugas pengawas?',
+        answer: 'Ya. Arsitektur hak akses sudah menggunakan multi-role sehingga seorang guru dapat sekaligus memegang peran pengawas, dan ke depannya mudah diperluas untuk peran juri.',
+    },
+];
+
+function handleScroll(): void {
+    isScrolled.value = window.scrollY > 40;
+}
+
+onMounted(() => {
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+});
+
+onUnmounted(() => {
+    window.removeEventListener('scroll', handleScroll);
+});
+
+function formatDate(dateString: string | null | undefined): string {
+    if (!dateString) {
+        return 'Segera diumumkan';
+    }
+
+    return new Intl.DateTimeFormat('id-ID', {
+        day: 'numeric',
+        month: 'long',
+        year: 'numeric',
+    }).format(new Date(dateString));
+}
+
+function formatCurrency(amount: number): string {
+    if (amount === 0) {
+        return 'Gratis';
+    }
+
+    return new Intl.NumberFormat('id-ID', {
+        style: 'currency',
+        currency: 'IDR',
+        maximumFractionDigits: 0,
+    }).format(amount);
+}
+
+function statusMeta(status: string): { label: string; className: string } {
+    switch (status) {
+        case 'open':
+            return {
+                label: 'Pendaftaran Dibuka',
+                className: 'bg-[#02AE40] text-white',
+            };
+        case 'ongoing':
+            return {
+                label: 'Sedang Berlangsung',
+                className: 'bg-[#CCDC0A] text-zinc-900',
+            };
+        case 'completed':
+            return {
+                label: 'Selesai',
+                className: 'bg-zinc-800 text-white',
+            };
+        default:
+            return {
+                label: 'Segera Hadir',
+                className: 'bg-[#CCDC0A] text-zinc-900',
+            };
+    }
+}
+
+function categoryLabel(category: string): string {
+    switch (category) {
+        case 'olimpiade':
+            return 'Olimpiade';
+        case 'ujian':
+            return 'Ujian Sekolah';
+        default:
+            return 'Informasi Umum';
+    }
+}
+
+function fillSampleCode(code: string): void {
+    certificateCode.value = code;
+    void verifyCertificate();
+}
+
+async function verifyCertificate(): Promise<void> {
+    const trimmed = certificateCode.value.trim();
+
+    if (!trimmed) {
+        certificateError.value =
+            'Silakan masukkan kode sertifikat terlebih dahulu.';
+        certificateResult.value = null;
+        return;
+    }
+
+    certificateLoading.value = true;
+    certificateError.value = null;
+    certificateResult.value = null;
+
+    try {
+        const response = await fetch(
+            `/certificates/verify?code=${encodeURIComponent(trimmed)}`,
+            {
+                headers: {
+                    Accept: 'application/json',
+                },
+            },
+        );
+        const data = await response.json();
+
+        if (!response.ok || !data.found) {
+            certificateError.value =
+                data.message ??
+                'Sertifikat dengan kode tersebut tidak ditemukan.';
+            return;
+        }
+
+        certificateResult.value = data.certificate as CertificateResult;
+    } catch {
+        certificateError.value =
+            'Terjadi kendala saat memeriksa kode sertifikat. Silakan coba lagi.';
+    } finally {
+        certificateLoading.value = false;
+    }
+}
+
+function submitInquiry(): void {
+    if (!contactName.value.trim() || !contactMessage.value.trim()) {
+        return;
+    }
+
+    contactSubmitted.value = true;
+    contactName.value = '';
+    contactEmail.value = '';
+    contactMessage.value = '';
+}
 </script>
 
 <template>
-    <Head title="Welcome">
-        <link rel="preconnect" href="https://rsms.me/" />
-        <link rel="stylesheet" href="https://rsms.me/inter/inter.css" />
-    </Head>
     <div
-        class="flex min-h-screen flex-col items-center bg-[#FDFDFC] p-6 text-[#1b1b18] lg:justify-center lg:p-8 dark:bg-[#0a0a0a]"
+        class="font-inter min-h-screen scroll-smooth bg-white text-zinc-900 antialiased selection:bg-[#02AE40] selection:text-white"
     >
-        <header
-            class="mb-6 w-full max-w-[335px] text-sm not-has-[nav]:hidden lg:max-w-4xl"
-        >
-            <nav class="flex items-center justify-end gap-4">
-                <Link
-                    v-if="$page.props.auth.user"
-                    :href="dashboard()"
-                    class="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                >
-                    Dashboard
-                </Link>
-                <template v-else>
-                    <Link
-                        :href="login()"
-                        class="inline-block rounded-sm border border-transparent px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#19140035] dark:text-[#EDEDEC] dark:hover:border-[#3E3E3A]"
-                    >
-                        Log in
-                    </Link>
-                    <Link
-                        :href="register()"
-                        class="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"
-                    >
-                        Register
-                    </Link>
-                </template>
-            </nav>
-        </header>
-        <div
-            class="flex w-full items-center justify-center opacity-100 transition-opacity duration-750 lg:grow starting:opacity-0"
-        >
-            <main
-                class="flex w-full max-w-[335px] flex-col-reverse overflow-hidden rounded-lg lg:max-w-4xl lg:flex-row"
+        <Head :title="`Beranda — ${hostSchoolName}`" />
+
+        <!-- SECTION 1: HERO & TRANSPARENT NAV -->
+        <section class="relative flex min-h-screen flex-col overflow-hidden">
+            <!-- Hero Background Image (z-0) -->
+            <img
+                :src="heroImage"
+                alt="Pelaksanaan Ujian & Olimpiade"
+                class="absolute inset-0 z-0 h-full w-full object-cover"
+            />
+            <!-- Hero Gradient Overlay -->
+            <div class="hero-gradient absolute inset-0 z-0" />
+
+            <!-- Sticky / Transitioning Navbar -->
+            <header
+                class="fixed top-0 right-0 left-0 z-50 transition-all duration-300"
+                :class="
+                    isScrolled
+                        ? 'border-b border-zinc-200/80 bg-white/95 text-zinc-900 shadow-sm backdrop-blur-md'
+                        : 'bg-transparent text-white'
+                "
             >
                 <div
-                    class="flex-1 rounded-br-lg rounded-bl-lg bg-white p-6 pb-12 text-[13px] leading-[20px] shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-tl-lg lg:rounded-br-none lg:p-20 dark:bg-[#161615] dark:text-[#EDEDEC] dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"
+                    class="mx-auto flex h-20 max-w-7xl items-center justify-between px-6 lg:px-12"
                 >
-                    <h1 class="mb-1 font-medium">Let's get started</h1>
-                    <p class="mb-2 text-[#706f6c] dark:text-[#A1A09A]">
-                        Laravel has an incredibly rich ecosystem. <br />We
-                        suggest starting with the following.
-                    </p>
-                    <ul class="mb-4 flex flex-col lg:mb-6">
-                        <li
-                            class="relative flex items-center gap-4 py-2 before:absolute before:top-1/2 before:bottom-0 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]"
+                    <Link href="/" class="flex items-center gap-3">
+                        <div
+                            class="flex size-10 items-center justify-center rounded-2xl bg-[#02AE40] text-white shadow-md transition-all"
                         >
-                            <span
-                                class="relative bg-white py-1 dark:bg-[#161615]"
+                            <Trophy class="size-5" />
+                        </div>
+                        <div class="leading-none">
+                            <div
+                                class="font-fjalla text-2xl tracking-tight uppercase"
+                                :class="
+                                    isScrolled ? 'text-zinc-900' : 'text-white'
+                                "
                             >
-                                <span
-                                    class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]"
-                                >
-                                    <span
-                                        class="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]"
-                                    />
-                                </span>
-                            </span>
-                            <span>
-                                Read the
-                                <a
-                                    href="https://laravel.com/docs"
-                                    target="_blank"
-                                    class="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                >
-                                    <span>Documentation</span>
-                                    <svg
-                                        width="10"
-                                        height="11"
-                                        viewBox="0 0 10 11"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        class="h-2.5 w-2.5"
-                                    >
-                                        <path
-                                            d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                            stroke="currentColor"
-                                            stroke-linecap="square"
-                                        />
-                                    </svg>
-                                </a>
-                            </span>
-                        </li>
-                        <li
-                            class="relative flex items-center gap-4 py-2 before:absolute before:top-0 before:bottom-1/2 before:left-[0.4rem] before:border-l before:border-[#e3e3e0] dark:before:border-[#3E3E3A]"
+                                Cendekia CBT
+                            </div>
+                            <div
+                                class="font-fredoka mt-0.5 text-[10px] font-medium tracking-wider uppercase"
+                                :class="
+                                    isScrolled
+                                        ? 'text-[#02AE40]'
+                                        : 'text-[#CCDC0A]'
+                                "
+                            >
+                                Ujian Sekolah &amp; Olimpiade
+                            </div>
+                        </div>
+                    </Link>
+
+                    <nav class="hidden items-center gap-1 lg:flex">
+                        <a
+                            v-for="link in navLinks"
+                            :key="link.href"
+                            :href="link.href"
+                            class="rounded-full px-3.5 py-2 text-sm font-medium transition-all"
+                            :class="
+                                isScrolled
+                                    ? 'text-zinc-700 hover:bg-[#02AE40]/10 hover:text-[#02AE40]'
+                                    : 'text-white/90 hover:bg-white/15 hover:text-[#CCDC0A]'
+                            "
                         >
-                            <span
-                                class="relative bg-white py-1 dark:bg-[#161615]"
+                            {{ link.label }}
+                        </a>
+                    </nav>
+
+                    <div class="flex items-center gap-2.5">
+                        <template v-if="$page.props.auth.user">
+                            <Link
+                                :href="dashboard()"
+                                class="hidden items-center gap-2 rounded-full bg-[#02AE40] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#029436] sm:inline-flex"
                             >
-                                <span
-                                    class="flex h-3.5 w-3.5 items-center justify-center rounded-full border border-[#e3e3e0] bg-[#FDFDFC] shadow-[0px_0px_1px_0px_rgba(0,0,0,0.03),0px_1px_2px_0px_rgba(0,0,0,0.06)] dark:border-[#3E3E3A] dark:bg-[#161615]"
-                                >
-                                    <span
-                                        class="h-1.5 w-1.5 rounded-full bg-[#dbdbd7] dark:bg-[#3E3E3A]"
-                                    />
-                                </span>
+                                Dashboard
+                                <ArrowRight class="size-4" />
+                            </Link>
+                        </template>
+                        <template v-else>
+                            <Link
+                                :href="login()"
+                                class="hidden rounded-full px-4 py-2 text-sm font-semibold transition-all sm:inline-flex"
+                                :class="
+                                    isScrolled
+                                        ? 'text-zinc-800 hover:bg-zinc-100'
+                                        : 'text-white hover:bg-white/15'
+                                "
+                            >
+                                Masuk
+                            </Link>
+                            <Link
+                                :href="register()"
+                                class="hidden items-center gap-1.5 rounded-full bg-[#02AE40] px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-[#029436] sm:inline-flex"
+                            >
+                                Daftar Peserta
+                            </Link>
+                        </template>
+
+                        <button
+                            type="button"
+                            @click="mobileMenuOpen = !mobileMenuOpen"
+                            class="inline-flex size-10 items-center justify-center rounded-xl border transition-all lg:hidden"
+                            :class="
+                                isScrolled
+                                    ? 'border-zinc-200 text-zinc-800'
+                                    : 'border-white/30 bg-white/10 text-white'
+                            "
+                            aria-label="Menu navigasi"
+                        >
+                            <X v-if="mobileMenuOpen" class="size-5" />
+                            <Menu v-else class="size-5" />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile Menu -->
+                <div
+                    v-if="mobileMenuOpen"
+                    class="border-t border-zinc-200 bg-white px-6 py-4 text-zinc-900 shadow-lg lg:hidden"
+                >
+                    <div class="flex flex-col gap-1">
+                        <a
+                            v-for="link in navLinks"
+                            :key="link.href"
+                            :href="link.href"
+                            @click="mobileMenuOpen = false"
+                            class="rounded-xl px-3.5 py-2.5 text-sm font-medium text-zinc-700 hover:bg-[#02AE40]/10 hover:text-[#02AE40]"
+                        >
+                            {{ link.label }}
+                        </a>
+                    </div>
+                    <div
+                        class="mt-4 flex flex-col gap-2 border-t border-zinc-200 pt-4"
+                    >
+                        <Link
+                            v-if="$page.props.auth.user"
+                            :href="dashboard()"
+                            class="inline-flex items-center justify-center rounded-full bg-[#02AE40] px-5 py-2.5 text-sm font-semibold text-white"
+                        >
+                            Buka Dashboard
+                        </Link>
+                        <template v-else>
+                            <Link
+                                :href="login()"
+                                class="inline-flex items-center justify-center rounded-full border border-zinc-300 px-5 py-2.5 text-sm font-semibold text-zinc-800"
+                            >
+                                Masuk
+                            </Link>
+                            <Link
+                                :href="register()"
+                                class="inline-flex items-center justify-center rounded-full bg-[#02AE40] px-5 py-2.5 text-sm font-semibold text-white"
+                            >
+                                Daftar Peserta Olimpiade
+                            </Link>
+                        </template>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Hero Content (z-10) -->
+            <div
+                class="relative z-10 mx-auto flex w-full max-w-7xl flex-1 items-center px-6 pt-28 pb-16 lg:px-20"
+            >
+                <div class="grid w-full items-center gap-12 lg:grid-cols-12">
+                    <div class="lg:col-span-7">
+                        <div
+                            class="font-fredoka inline-flex flex-wrap items-center gap-2 rounded-full bg-white/15 px-4 py-1.5 text-xs font-medium text-white ring-1 ring-white/25 backdrop-blur-sm"
+                        >
+                            <Star class="size-3.5 text-[#CCDC0A]" />
+                            <span>{{ hostSchoolName }}</span>
+                            <span class="opacity-50">&bull;</span>
+                            <span>Tahun Ajaran 2025-2026</span>
+                        </div>
+
+                        <h1
+                            class="font-fjalla mt-6 text-6xl leading-[0.9] tracking-tighter text-white uppercase lg:text-[96px]"
+                        >
+                            Ujian Sekolah
+                            <span class="block text-[#CCDC0A]">
+                                &amp; Olimpiade
                             </span>
-                            <span>
-                                Watch video tutorials at
-                                <a
-                                    href="https://laracasts.com"
-                                    target="_blank"
-                                    class="ml-1 inline-flex items-center space-x-1 font-medium text-[#f53003] underline underline-offset-4 dark:text-[#FF4433]"
-                                >
-                                    <span>Laracasts</span>
-                                    <svg
-                                        width="10"
-                                        height="11"
-                                        viewBox="0 0 10 11"
-                                        fill="none"
-                                        xmlns="http://www.w3.org/2000/svg"
-                                        class="h-2.5 w-2.5"
-                                    >
-                                        <path
-                                            d="M7.70833 6.95834V2.79167H3.54167M2.5 8L7.5 3.00001"
-                                            stroke="currentColor"
-                                            stroke-linecap="square"
-                                        />
-                                    </svg>
-                                </a>
-                            </span>
-                        </li>
-                    </ul>
-                    <ul class="flex gap-3 text-sm leading-normal">
-                        <li>
+                        </h1>
+
+                        <p
+                            class="font-fredoka mt-6 max-w-xl text-lg leading-relaxed text-white/90 sm:text-xl"
+                        >
+                            Satu platform CBT modern untuk penilaian akademik
+                            internal dan kompetisi sains lintas sekolah dengan
+                            dukungan rumus
+                            <span class="font-semibold text-[#CCDC0A]"
+                                >LaTeX / KaTeX</span
+                            >, pengawasan real-time, serta e-sertifikat
+                            terverifikasi.
+                        </p>
+
+                        <div class="mt-8 flex flex-wrap items-center gap-4">
+                            <Link
+                                :href="
+                                    $page.props.auth.user
+                                        ? dashboard()
+                                        : register()
+                                "
+                                class="inline-flex items-center gap-2 rounded-full bg-[#02AE40] px-7 py-4 text-sm font-bold text-white shadow-lg transition-all hover:-translate-y-0.5 hover:bg-[#029436]"
+                            >
+                                {{
+                                    $page.props.auth.user
+                                        ? 'Masuk ke Dashboard'
+                                        : 'Daftar Peserta Olimpiade'
+                                }}
+                                <ArrowRight class="size-4" />
+                            </Link>
                             <a
-                                href="https://cloud.laravel.com"
-                                target="_blank"
-                                class="inline-block rounded-sm border border-black bg-[#1b1b18] px-5 py-1.5 text-sm leading-normal text-white hover:border-black hover:bg-black dark:border-[#eeeeec] dark:bg-[#eeeeec] dark:text-[#1C1C1A] dark:hover:border-white dark:hover:bg-white"
+                                href="#event"
+                                class="inline-flex items-center gap-2 rounded-full border-2 border-white/70 bg-white/10 px-7 py-4 text-sm font-bold text-white backdrop-blur-sm transition-all hover:border-[#CCDC0A] hover:bg-white hover:text-zinc-900"
                             >
-                                Deploy now
+                                Lihat Event &amp; Jadwal
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Event Floating Card -->
+                    <div class="lg:col-span-5">
+                        <div
+                            class="rounded-[32px] border border-white/20 bg-white/95 p-7 text-zinc-900 shadow-2xl backdrop-blur-md"
+                        >
+                            <div
+                                class="flex items-center justify-between gap-2"
+                            >
+                                <span
+                                    class="font-fredoka inline-flex items-center gap-1.5 rounded-full bg-[#02AE40] px-3.5 py-1 text-xs font-semibold text-white"
+                                >
+                                    <Trophy class="size-3.5 text-[#CCDC0A]" />
+                                    {{
+                                        featuredEvent?.theme_badge ??
+                                        'Pendaftaran Dibuka'
+                                    }}
+                                </span>
+                                <span
+                                    class="font-fredoka rounded-full bg-[#CCDC0A]/30 px-3 py-1 text-xs font-semibold text-zinc-800"
+                                >
+                                    {{
+                                        formatCurrency(
+                                            featuredEvent?.fee_amount ?? 0,
+                                        )
+                                    }}
+                                </span>
+                            </div>
+
+                            <h2
+                                class="font-fjalla mt-4 text-3xl leading-tight tracking-tight text-zinc-900 uppercase"
+                            >
+                                {{
+                                    featuredEvent?.title ??
+                                    'Cendekia Science Olympiad 2027'
+                                }}
+                            </h2>
+                            <p class="mt-2 text-sm text-zinc-600">
+                                {{
+                                    featuredEvent?.subtitle ??
+                                    'Terbuka untuk pelajar SMA/SMK/MA dari berbagai sekolah di seluruh Indonesia.'
+                                }}
+                            </p>
+
+                            <div
+                                class="mt-5 grid grid-cols-2 gap-3 rounded-2xl bg-zinc-50 p-4 text-xs"
+                            >
+                                <div>
+                                    <div class="text-zinc-500">Batas Daftar</div>
+                                    <div class="mt-0.5 font-semibold text-zinc-900">
+                                        {{
+                                            formatDate(
+                                                featuredEvent?.registration_end,
+                                            )
+                                        }}
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="text-zinc-500">Kuota</div>
+                                    <div class="mt-0.5 font-semibold text-[#02AE40]">
+                                        {{
+                                            featuredEvent
+                                                ? `${featuredEvent.registrations_count} / ${featuredEvent.quota ?? '∞'} Peserta`
+                                                : '500 Peserta'
+                                        }}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div
+                                class="mt-4 rounded-2xl border border-[#02AE40]/20 bg-[#FDFEE6] px-4 py-3"
+                            >
+                                <div
+                                    class="flex items-center justify-between text-[11px] font-semibold text-[#02AE40]"
+                                >
+                                    <span class="inline-flex items-center gap-1">
+                                        <Sigma class="size-3.5" />
+                                        Support Rumus LaTeX / KaTeX
+                                    </span>
+                                    <span class="text-zinc-500">Live Render</span>
+                                </div>
+                                <div class="mt-1 text-sm text-zinc-900">
+                                    <MathText
+                                        content="$$x = \frac{-b \pm \sqrt{b^2 - 4ac}}{2a}$$"
+                                    />
+                                </div>
+                            </div>
+
+                            <div class="mt-5 flex items-center justify-between">
+                                <span class="text-xs text-zinc-500">
+                                    Pelaksanaan:
+                                    {{ formatDate(featuredEvent?.event_date) }}
+                                </span>
+                                <Link
+                                    :href="
+                                        $page.props.auth.user
+                                            ? dashboard()
+                                            : register()
+                                    "
+                                    class="inline-flex items-center gap-1 text-xs font-bold text-[#02AE40] transition-all hover:translate-x-0.5"
+                                >
+                                    Daftar Sekarang
+                                    <ArrowRight class="size-3.5" />
+                                </Link>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 2: CEK SERTIFIKAT (Floating Card rounded-[32px] on bg-zinc-50) -->
+        <section
+            id="sertifikat"
+            class="scroll-mt-20 bg-zinc-50 px-6 py-12 lg:px-20 lg:py-20"
+        >
+            <div class="mx-auto max-w-6xl">
+                <div
+                    class="rounded-[32px] border border-zinc-200/80 bg-white p-8 shadow-xl shadow-zinc-200/60 lg:p-12"
+                >
+                    <div class="grid items-start gap-8 lg:grid-cols-12">
+                        <div class="lg:col-span-5">
+                            <span
+                                class="font-fredoka inline-flex items-center gap-1.5 rounded-full bg-[#CCDC0A]/30 px-3.5 py-1 text-xs font-semibold text-zinc-900"
+                            >
+                                <Award class="size-3.5 text-[#02AE40]" />
+                                Verifikasi Publik
+                            </span>
+                            <h2
+                                class="font-fjalla mt-3 text-4xl tracking-tight text-zinc-900 uppercase lg:text-5xl"
+                            >
+                                Cek Keaslian E-Sertifikat
+                            </h2>
+                            <p class="mt-3 text-sm leading-relaxed text-zinc-600">
+                                Masukkan kode unik pada sertifikat peserta atau
+                                pemenang olimpiade untuk memastikan keabsahan
+                                dokumen secara langsung dari database resmi.
+                            </p>
+                            <div
+                                class="mt-5 flex flex-wrap items-center gap-2 text-xs text-zinc-500"
+                            >
+                                <span>Kode contoh:</span>
+                                <button
+                                    type="button"
+                                    @click="fillSampleCode('OLM-2026-0001')"
+                                    class="rounded-full bg-[#02AE40]/10 px-3 py-1 font-mono font-semibold text-[#02AE40] transition-all hover:bg-[#02AE40] hover:text-white"
+                                >
+                                    OLM-2026-0001
+                                </button>
+                                <button
+                                    type="button"
+                                    @click="fillSampleCode('OLM-2026-0002')"
+                                    class="rounded-full bg-[#02AE40]/10 px-3 py-1 font-mono font-semibold text-[#02AE40] transition-all hover:bg-[#02AE40] hover:text-white"
+                                >
+                                    OLM-2026-0002
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7">
+                            <form
+                                @submit.prevent="verifyCertificate"
+                                class="grid gap-4 sm:grid-cols-12"
+                            >
+                                <div class="relative sm:col-span-8">
+                                    <Search
+                                        class="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-[#02AE40]"
+                                    />
+                                    <input
+                                        v-model="certificateCode"
+                                        type="text"
+                                        placeholder="Masukkan kode, contoh: OLM-2026-0001"
+                                        class="custom-input w-full rounded-2xl bg-zinc-50/70 py-4 pr-4 pl-11 text-sm font-medium text-zinc-900"
+                                    />
+                                </div>
+                                <button
+                                    type="submit"
+                                    :disabled="certificateLoading"
+                                    class="inline-flex items-center justify-center gap-2 rounded-2xl bg-[#02AE40] px-6 py-4 text-sm font-bold text-white shadow-md transition-all hover:bg-[#029436] disabled:opacity-60 sm:col-span-4"
+                                >
+                                    {{
+                                        certificateLoading
+                                            ? 'Memeriksa...'
+                                            : 'Verifikasi'
+                                    }}
+                                    <ArrowRight class="size-4" />
+                                </button>
+                            </form>
+
+                            <div
+                                v-if="certificateError"
+                                class="mt-5 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800"
+                            >
+                                <XCircle class="size-5 shrink-0 text-rose-600" />
+                                <span>{{ certificateError }}</span>
+                            </div>
+
+                            <div
+                                v-if="certificateResult"
+                                class="mt-5 rounded-2xl border-2 border-[#02AE40]/40 bg-[#FDFEE6] p-5"
+                            >
+                                <div
+                                    class="flex flex-wrap items-center justify-between gap-2 border-b border-[#02AE40]/20 pb-3"
+                                >
+                                    <span
+                                        class="inline-flex items-center gap-1.5 rounded-full bg-[#02AE40] px-3 py-1 text-xs font-bold text-white"
+                                    >
+                                        <CheckCircle2 class="size-3.5" />
+                                        Sertifikat Terverifikasi Asli
+                                    </span>
+                                    <span
+                                        class="font-mono text-xs font-bold text-zinc-600"
+                                    >
+                                        {{ certificateResult.certificate_code }}
+                                    </span>
+                                </div>
+
+                                <div class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                                    <div>
+                                        <div class="text-xs text-zinc-500">
+                                            Nama Penerima
+                                        </div>
+                                        <div class="font-bold text-zinc-900">
+                                            {{ certificateResult.recipient_name }}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-zinc-500">
+                                            Asal Sekolah
+                                        </div>
+                                        <div class="font-semibold text-zinc-900">
+                                            {{ certificateResult.school_name }}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-zinc-500">
+                                            Event &amp; Bidang
+                                        </div>
+                                        <div class="font-medium text-zinc-800">
+                                            {{ certificateResult.event_title }} —
+                                            {{ certificateResult.subject_name }}
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <div class="text-xs text-zinc-500">
+                                            Predikat / Penghargaan
+                                        </div>
+                                        <div class="font-bold text-[#02AE40]">
+                                            {{ certificateResult.achievement }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="mt-3 text-xs text-zinc-500">
+                                    Diterbitkan pada:
+                                    {{ certificateResult.issued_at }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: ABOUT / DUA MODE PLATFORM -->
+        <section class="bg-white px-6 py-16 lg:px-20 lg:py-24">
+            <div
+                class="mx-auto grid max-w-7xl items-center gap-12 lg:grid-cols-2 lg:gap-16"
+            >
+                <!-- Left Image with Decorative Blobs -->
+                <div class="relative">
+                    <!-- Top-left green rotated square -->
+                    <div
+                        class="absolute -top-5 -left-5 z-0 size-24 rotate-12 rounded-3xl bg-[#02AE40]"
+                    />
+                    <!-- Bottom-right lime blur circle -->
+                    <div
+                        class="absolute -right-6 -bottom-6 z-0 size-44 rounded-full bg-[#CCDC0A]/60 blur-2xl"
+                    />
+                    <div
+                        class="relative z-10 overflow-hidden rounded-[48px] shadow-2xl"
+                    >
+                        <img
+                            :src="aboutImage"
+                            alt="Suasana belajar dan ujian terpadu"
+                            class="aspect-[4/3] h-full w-full object-cover transition-transform duration-700 hover:scale-105"
+                        />
+                    </div>
+                </div>
+
+                <!-- Right Text Block -->
+                <div class="space-y-6">
+                    <span
+                        class="font-fredoka inline-flex items-center gap-1.5 rounded-full bg-[#02AE40]/10 px-4 py-1.5 text-xs font-semibold text-[#02AE40]"
+                    >
+                        <BookOpen class="size-3.5" />
+                        Tentang Platform
+                    </span>
+                    <h2
+                        class="font-fjalla text-4xl leading-[0.98] tracking-tight text-zinc-900 uppercase lg:text-6xl"
+                    >
+                        Dua Fungsi Dalam
+                        <span class="text-[#02AE40]">Satu Sistem</span>
+                    </h2>
+                    <p class="text-base leading-relaxed text-zinc-600">
+                        <strong class="text-zinc-900">{{ hostSchoolName }}</strong>
+                        mengintegrasikan kebutuhan ujian akademik internal
+                        sekolah dengan penyelenggaraan olimpiade sains tingkat
+                        lintas sekolah dalam satu arsitektur modern berbasis
+                        Laravel &amp; Vue.
+                    </p>
+                    <p class="text-base leading-relaxed text-zinc-600">
+                        Untuk <strong>Olimpiade Lintas Sekolah</strong>, peserta
+                        dari SMA/SMK/MA mana pun dapat mendaftar mandiri,
+                        mengikuti babak penyisihan hingga final, dan
+                        memverifikasi e-sertifikat secara publik. Sedangkan
+                        untuk <strong>Ujian Sekolah Internal</strong>, guru dan
+                        pengawas mengelola bank soal LaTeX, token ruang ujian,
+                        hingga rekap nilai per kelas.
+                    </p>
+
+                    <div class="grid gap-4 pt-2 sm:grid-cols-2">
+                        <div
+                            class="rounded-2xl border border-zinc-200 bg-zinc-50 p-4"
+                        >
+                            <div class="flex items-center gap-2 text-[#02AE40]">
+                                <Trophy class="size-5" />
+                                <span class="font-fjalla text-lg uppercase">
+                                    Olimpiade Publik
+                                </span>
+                            </div>
+                            <p class="mt-1.5 text-xs text-zinc-600">
+                                Multi-babak, skor +4/-1/0, terbuka untuk siswa
+                                dari berbagai sekolah.
+                            </p>
+                        </div>
+                        <div
+                            class="rounded-2xl border border-zinc-200 bg-[#FDFEE6] p-4"
+                        >
+                            <div class="flex items-center gap-2 text-[#02AE40]">
+                                <GraduationCap class="size-5" />
+                                <span class="font-fjalla text-lg uppercase">
+                                    Ujian Sekolah
+                                </span>
+                            </div>
+                            <p class="mt-1.5 text-xs text-zinc-600">
+                                PTS, PAS, dan tryout berbasis kelas dengan
+                                pengawasan token sesi.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 4: METRICS (Bordered Top & Bottom, Huge Green Fjalla Numbers) -->
+        <section class="border-y border-zinc-200 bg-white px-6 py-12 lg:px-20">
+            <div
+                class="mx-auto grid max-w-7xl grid-cols-2 gap-8 lg:grid-cols-4"
+            >
+                <div class="text-center">
+                    <div
+                        class="font-fjalla text-5xl tracking-tight text-[#02AE40] lg:text-6xl"
+                    >
+                        {{ stats.participants }}+
+                    </div>
+                    <div
+                        class="font-fredoka mt-2 text-sm font-medium text-zinc-600"
+                    >
+                        Siswa &amp; Peserta
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div
+                        class="font-fjalla text-5xl tracking-tight text-[#02AE40] lg:text-6xl"
+                    >
+                        {{ stats.schools }}
+                    </div>
+                    <div
+                        class="font-fredoka mt-2 text-sm font-medium text-zinc-600"
+                    >
+                        Sekolah Terdaftar
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div
+                        class="font-fjalla text-5xl tracking-tight text-[#02AE40] lg:text-6xl"
+                    >
+                        {{ stats.events }}
+                    </div>
+                    <div
+                        class="font-fredoka mt-2 text-sm font-medium text-zinc-600"
+                    >
+                        Event Olimpiade
+                    </div>
+                </div>
+                <div class="text-center">
+                    <div
+                        class="font-fjalla text-5xl tracking-tight text-[#02AE40] lg:text-6xl"
+                    >
+                        {{ stats.fields }}
+                    </div>
+                    <div
+                        class="font-fredoka mt-2 text-sm font-medium text-zinc-600"
+                    >
+                        Bidang Kompetisi
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: WHY CHOOSE / KEUNGGULAN + ALUR & DEMO SOAL -->
+        <section id="alur" class="scroll-mt-20 bg-zinc-50 px-6 py-16 lg:px-20 lg:py-24">
+            <div class="mx-auto max-w-7xl">
+                <div class="mx-auto max-w-2xl text-center">
+                    <span
+                        class="font-fredoka inline-flex items-center gap-1.5 rounded-full bg-[#CCDC0A]/40 px-4 py-1 text-xs font-semibold text-zinc-900"
+                    >
+                        Keunggulan Sistem
+                    </span>
+                    <h2
+                        class="font-fjalla mt-3 text-4xl tracking-tight text-zinc-900 uppercase lg:text-6xl"
+                    >
+                        Kenapa Memilih Platform Ini
+                    </h2>
+                    <p class="mt-3 text-sm text-zinc-600 sm:text-base">
+                        Dibangun dengan arsitektur aman, fleksibel, dan siap
+                        dikembangkan mengikuti kebutuhan sekolah maupun panitia
+                        olimpiade.
+                    </p>
+                </div>
+
+                <!-- Features list with white icon boxes and primary green icons -->
+                <div class="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+                    <div
+                        v-for="feature in features"
+                        :key="feature.title"
+                        class="flex items-start gap-4 rounded-[28px] border border-zinc-200/70 bg-white/70 p-6 transition-all hover:border-[#02AE40]/40 hover:bg-white hover:shadow-md"
+                    >
+                        <div
+                            class="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-white text-[#02AE40] shadow-md ring-1 ring-zinc-100"
+                        >
+                            <component :is="feature.icon" class="size-6" />
+                        </div>
+                        <div>
+                            <h3 class="font-fjalla text-xl text-zinc-900 uppercase">
+                                {{ feature.title }}
+                            </h3>
+                            <p class="mt-1.5 text-sm leading-relaxed text-zinc-600">
+                                {{ feature.description }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4-Step Timeline -->
+                <div class="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                    <div
+                        v-for="step in steps"
+                        :key="step.number"
+                        class="rounded-[28px] border border-zinc-200 bg-white p-6 transition-all hover:border-[#02AE40]"
+                    >
+                        <div class="flex items-center justify-between">
+                            <span
+                                class="font-fjalla text-3xl text-[#CCDC0A]"
+                            >
+                                {{ step.number }}
+                            </span>
+                            <div
+                                class="flex size-10 items-center justify-center rounded-xl bg-[#02AE40]/10 text-[#02AE40]"
+                            >
+                                <component :is="step.icon" class="size-5" />
+                            </div>
+                        </div>
+                        <h3 class="font-fjalla mt-4 text-lg text-zinc-900 uppercase">
+                            {{ step.title }}
+                        </h3>
+                        <p class="mt-1.5 text-xs leading-relaxed text-zinc-600">
+                            {{ step.description }}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Live KaTeX Demo Question Card -->
+                <div
+                    id="demo-soal"
+                    v-if="sampleQuestion"
+                    class="mt-14 scroll-mt-24 rounded-[32px] border border-zinc-200 bg-white p-7 shadow-xl shadow-zinc-200/50 lg:p-10"
+                >
+                    <div
+                        class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-5"
+                    >
+                        <div>
+                            <span
+                                class="font-fredoka inline-flex items-center gap-1.5 rounded-full bg-[#02AE40]/10 px-3 py-1 text-xs font-semibold text-[#02AE40]"
+                            >
+                                <Sigma class="size-3.5" />
+                                Demo Soal CBT (LaTeX / KaTeX)
+                            </span>
+                            <h3
+                                class="font-fjalla mt-2 text-2xl text-zinc-900 uppercase sm:text-3xl"
+                            >
+                                Pratinjau Bidang {{ sampleQuestion.subject.name }}
+                            </h3>
+                        </div>
+                        <span
+                            class="font-fredoka rounded-full bg-[#CCDC0A]/40 px-3.5 py-1 text-xs font-semibold text-zinc-900 capitalize"
+                        >
+                            Tingkat: {{ sampleQuestion.difficulty }}
+                        </span>
+                    </div>
+
+                    <div class="mt-6 text-base font-medium text-zinc-900 sm:text-lg">
+                        <MathText :content="sampleQuestion.body" />
+                    </div>
+
+                    <div class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                        <button
+                            v-for="option in sampleQuestion.options"
+                            :key="option.id"
+                            type="button"
+                            @click="selectedDemoOption = option.label"
+                            class="flex items-center gap-3 rounded-2xl border-2 p-4 text-left transition-all"
+                            :class="
+                                selectedDemoOption === option.label
+                                    ? 'border-[#02AE40] bg-[#02AE40]/10'
+                                    : 'border-zinc-200 bg-zinc-50 hover:border-[#02AE40]/50 hover:bg-white'
+                            "
+                        >
+                            <span
+                                class="font-fjalla flex size-9 shrink-0 items-center justify-center rounded-xl text-base transition-all"
+                                :class="
+                                    selectedDemoOption === option.label
+                                        ? 'bg-[#02AE40] text-white'
+                                        : 'bg-white text-zinc-800 ring-1 ring-zinc-200'
+                                "
+                            >
+                                {{ option.label }}
+                            </span>
+                            <span class="text-sm text-zinc-900">
+                                <MathText :content="option.body" inline />
+                            </span>
+                        </button>
+                    </div>
+
+                    <div
+                        class="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500"
+                    >
+                        <span v-if="selectedDemoOption">
+                            Pilihan sementara:
+                            <strong class="text-[#02AE40]">
+                                Opsi {{ selectedDemoOption }}
+                            </strong>
+                        </span>
+                        <span v-else>
+                            Klik salah satu opsi untuk mencoba antarmuka pemilihan
+                            jawaban.
+                        </span>
+                        <span class="inline-flex items-center gap-1">
+                            <LockKeyhole class="size-3.5 text-[#02AE40]" />
+                            Kunci jawaban disembunyikan pada mode demo
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 6: EVENT & PROGRAM CARDS (3-card grid, group-hover:scale-105) -->
+        <section id="event" class="scroll-mt-20 bg-white px-6 py-16 lg:px-20 lg:py-24">
+            <div class="mx-auto max-w-7xl">
+                <div
+                    class="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"
+                >
+                    <div>
+                        <span
+                            class="font-fredoka text-sm font-semibold text-[#02AE40]"
+                        >
+                            Program &amp; Agenda
+                        </span>
+                        <h2
+                            class="font-fjalla mt-1 text-4xl tracking-tight text-zinc-900 uppercase lg:text-6xl"
+                        >
+                            Event Olimpiade &amp; Ujian
+                        </h2>
+                    </div>
+                    <Link
+                        :href="$page.props.auth.user ? dashboard() : register()"
+                        class="inline-flex items-center gap-1.5 rounded-full bg-[#02AE40]/10 px-5 py-2.5 text-sm font-bold text-[#02AE40] transition-all hover:bg-[#02AE40] hover:text-white"
+                    >
+                        Daftar Sekarang
+                        <ArrowRight class="size-4" />
+                    </Link>
+                </div>
+
+                <div class="mt-10 grid gap-8 md:grid-cols-3">
+                    <article
+                        v-for="card in programCards"
+                        :key="card.id"
+                        class="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:border-[#02AE40] hover:shadow-xl"
+                    >
+                        <div class="relative aspect-[16/10] overflow-hidden">
+                            <img
+                                :src="card.image"
+                                :alt="card.title"
+                                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            />
+                            <span
+                                class="font-fredoka absolute top-4 left-4 rounded-full bg-[#02AE40] px-3.5 py-1 text-xs font-semibold text-white shadow-md"
+                            >
+                                {{ card.badge }}
+                            </span>
+                        </div>
+                        <div class="p-6">
+                            <div
+                                class="flex items-center gap-1.5 text-xs font-semibold text-[#02AE40]"
+                            >
+                                <CalendarDays class="size-3.5" />
+                                {{ card.meta }}
+                            </div>
+                            <h3
+                                class="font-fjalla mt-2 text-2xl leading-tight text-zinc-900 uppercase"
+                            >
+                                {{ card.title }}
+                            </h3>
+                            <p
+                                class="mt-2 line-clamp-3 text-sm leading-relaxed text-zinc-600"
+                            >
+                                {{ card.description }}
+                            </p>
+                            <div class="mt-4 flex flex-wrap gap-1.5">
+                                <span
+                                    v-for="tag in card.subjects.slice(0, 4)"
+                                    :key="tag"
+                                    class="rounded-full bg-[#FDFEE6] px-2.5 py-1 text-[11px] font-medium text-zinc-800 ring-1 ring-[#CCDC0A]/60"
+                                >
+                                    {{ tag }}
+                                </span>
+                            </div>
+                            <div
+                                class="mt-5 flex items-center justify-between border-t border-zinc-100 pt-4 text-xs"
+                            >
+                                <span class="font-medium text-zinc-500">
+                                    {{ card.quota }}
+                                </span>
+                                <Link
+                                    :href="
+                                        $page.props.auth.user
+                                            ? dashboard()
+                                            : register()
+                                    "
+                                    class="inline-flex items-center gap-1 font-bold text-[#02AE40]"
+                                >
+                                    Ikuti
+                                    <ArrowRight class="size-3.5" />
+                                </Link>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Rounds Timeline & Bidang Lomba -->
+                <div
+                    v-if="featuredEvent?.rounds?.length"
+                    class="mt-12 rounded-[32px] border border-zinc-200 bg-zinc-50 p-7 lg:p-10"
+                >
+                    <div class="flex items-center gap-2.5">
+                        <Clock class="size-5 text-[#02AE40]" />
+                        <h3 class="font-fjalla text-2xl text-zinc-900 uppercase">
+                            Tahapan {{ featuredEvent.title }}
+                        </h3>
+                    </div>
+                    <div class="mt-6 grid gap-5 md:grid-cols-3">
+                        <div
+                            v-for="round in featuredEvent.rounds"
+                            :key="round.id"
+                            class="rounded-2xl border border-zinc-200 bg-white p-5"
+                        >
+                            <div
+                                class="font-fjalla inline-flex size-9 items-center justify-center rounded-xl bg-[#02AE40] text-lg text-white"
+                            >
+                                {{ round.round_order }}
+                            </div>
+                            <h4 class="font-fjalla mt-3 text-xl text-zinc-900 uppercase">
+                                {{ round.name }}
+                            </h4>
+                            <p class="font-fredoka mt-1 text-xs font-semibold text-[#02AE40]">
+                                {{ formatDate(round.starts_at) }}
+                            </p>
+                            <p class="mt-2 text-xs leading-relaxed text-zinc-600">
+                                {{ round.description }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bidang Lomba -->
+                <div id="bidang" class="mt-14 scroll-mt-24">
+                    <div class="text-center">
+                        <span class="font-fredoka text-sm font-semibold text-[#02AE40]">
+                            Cabang Kompetisi
+                        </span>
+                        <h3 class="font-fjalla mt-1 text-3xl text-zinc-900 uppercase lg:text-5xl">
+                            Bidang Lomba Olimpiade
+                        </h3>
+                    </div>
+                    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+                        <div
+                            v-for="field in olympiadFields"
+                            :key="field.id"
+                            class="rounded-[24px] border border-zinc-200 bg-white p-5 transition-all hover:border-[#02AE40] hover:shadow-md"
+                        >
+                            <div
+                                class="font-fjalla inline-flex size-11 items-center justify-center rounded-2xl bg-[#02AE40] text-base text-white"
+                            >
+                                {{ field.code }}
+                            </div>
+                            <h4 class="font-fjalla mt-3 text-lg text-zinc-900 uppercase">
+                                {{ field.name }}
+                            </h4>
+                            <p class="mt-1 text-xs leading-relaxed text-zinc-600">
+                                {{ field.description }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 7: PENGUMUMAN RESMI (bg-[#FDFEE6], 3-Card Row, Middle Card Highlighted) -->
+        <section
+            id="pengumuman"
+            class="scroll-mt-20 bg-[#FDFEE6] px-6 py-16 lg:px-20 lg:py-24"
+        >
+            <div class="mx-auto max-w-7xl">
+                <div class="mx-auto max-w-2xl text-center">
+                    <span class="font-fredoka text-sm font-semibold text-[#02AE40]">
+                        Informasi Resmi
+                    </span>
+                    <h2
+                        class="font-fjalla mt-1 text-4xl tracking-tight text-zinc-900 uppercase lg:text-6xl"
+                    >
+                        Pengumuman Terbaru
+                    </h2>
+                </div>
+
+                <div class="mt-12 grid gap-6 md:grid-cols-3">
+                    <article
+                        v-for="(item, index) in announcements"
+                        :key="item.id"
+                        class="relative flex flex-col justify-between rounded-[32px] p-7 transition-all hover:-translate-y-1 hover:shadow-lg"
+                        :class="
+                            index === 1
+                                ? 'border-2 border-[#02AE40]/50 bg-[#CCDC0A]/10 shadow-md'
+                                : 'border border-zinc-200/80 bg-white shadow-sm'
+                        "
+                    >
+                        <Quote
+                            class="absolute top-6 right-6 size-10 text-[#02AE40] opacity-40"
+                        />
+
+                        <div>
+                            <span
+                                class="font-fredoka inline-flex rounded-full bg-[#02AE40]/10 px-3 py-1 text-[11px] font-semibold text-[#02AE40]"
+                            >
+                                {{ categoryLabel(item.category) }}
+                                <template v-if="item.is_pinned">
+                                    &bull; Penting
+                                </template>
+                            </span>
+                            <h3
+                                class="font-fjalla mt-4 pr-10 text-2xl leading-tight text-zinc-900 uppercase"
+                            >
+                                {{ item.title }}
+                            </h3>
+                            <p class="mt-3 text-sm leading-relaxed text-zinc-600">
+                                {{ item.summary }}
+                            </p>
+                        </div>
+
+                        <div
+                            class="mt-6 flex items-center gap-3 border-t border-zinc-200/70 pt-4"
+                        >
+                            <img
+                                :src="announcementAvatars[index % announcementAvatars.length]"
+                                :alt="`Panitia ${index + 1}`"
+                                class="size-10 rounded-full object-cover ring-2 ring-[#02AE40]/30"
+                            />
+                            <div class="text-xs">
+                                <div class="font-bold text-zinc-900">
+                                    Panitia Akademik
+                                </div>
+                                <div class="text-zinc-500">
+                                    {{ formatDate(item.published_at) }}
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 8: GALLERY (4-Column Grid, group-hover:scale-110) -->
+        <section class="bg-white px-6 py-16 lg:px-20 lg:py-24">
+            <div class="mx-auto max-w-7xl">
+                <div class="mx-auto max-w-2xl text-center">
+                    <span class="font-fredoka text-sm font-semibold text-[#02AE40]">
+                        Dokumentasi Kegiatan
+                    </span>
+                    <h2
+                        class="font-fjalla mt-1 text-4xl tracking-tight text-zinc-900 uppercase lg:text-6xl"
+                    >
+                        Galeri Ujian &amp; Olimpiade
+                    </h2>
+                </div>
+
+                <div class="mt-10 grid grid-cols-2 gap-4 lg:grid-cols-4 lg:gap-6">
+                    <div
+                        v-for="photo in galleryItems"
+                        :key="photo.url"
+                        class="group relative aspect-square overflow-hidden rounded-[28px] border border-zinc-200 transition-all hover:border-[#02AE40]"
+                    >
+                        <img
+                            :src="photo.url"
+                            :alt="photo.caption"
+                            class="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        />
+                        <div
+                            class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/30 to-transparent p-4"
+                        >
+                            <p class="font-fredoka text-xs font-medium text-white sm:text-sm">
+                                {{ photo.caption }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 9: FAQs (1/3 Green CTA Sidebar vs 2/3 Accordion) -->
+        <section id="faq" class="scroll-mt-20 bg-zinc-50 px-6 py-16 lg:px-20 lg:py-24">
+            <div class="mx-auto grid max-w-7xl gap-8 lg:grid-cols-3 lg:gap-12">
+                <!-- 1/3 Green CTA Sidebar -->
+                <div
+                    class="flex flex-col justify-between rounded-[32px] bg-[#02AE40] p-8 text-white shadow-xl"
+                >
+                    <div>
+                        <span
+                            class="font-fredoka inline-flex rounded-full bg-white/15 px-3.5 py-1 text-xs font-semibold text-[#CCDC0A]"
+                        >
+                            Pusat Bantuan
+                        </span>
+                        <h2
+                            class="font-fjalla mt-4 text-4xl leading-none tracking-tight uppercase"
+                        >
+                            Pertanyaan Umum
+                        </h2>
+                        <p class="mt-3 text-sm leading-relaxed text-white/90">
+                            Masih bingung tentang alur pendaftaran peserta luar
+                            sekolah atau teknis CBT? Tim panitia siap membantu.
+                        </p>
+                    </div>
+                    <div class="mt-8">
+                        <Link
+                            :href="register()"
+                            class="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#CCDC0A] px-6 py-3.5 text-sm font-bold text-zinc-900 transition-all hover:bg-white"
+                        >
+                            Daftar Peserta Sekarang
+                            <ArrowRight class="size-4" />
+                        </Link>
+                    </div>
+                </div>
+
+                <!-- 2/3 Accordion List -->
+                <div class="space-y-3 lg:col-span-2">
+                    <div
+                        v-for="(faq, index) in faqs"
+                        :key="faq.question"
+                        class="overflow-hidden rounded-[24px] border bg-white transition-all"
+                        :class="
+                            openFaqIndex === index
+                                ? 'border-[#02AE40] shadow-md'
+                                : 'border-zinc-200 hover:border-[#02AE40]/40'
+                        "
+                    >
+                        <button
+                            type="button"
+                            @click="
+                                openFaqIndex =
+                                    openFaqIndex === index ? null : index
+                            "
+                            class="flex w-full items-center justify-between gap-4 px-6 py-5 text-left"
+                        >
+                            <span class="font-fjalla text-lg text-zinc-900 uppercase">
+                                {{ faq.question }}
+                            </span>
+                            <ChevronDown
+                                class="size-5 shrink-0 text-[#02AE40] transition-transform duration-200"
+                                :class="
+                                    openFaqIndex === index ? 'rotate-180' : ''
+                                "
+                            />
+                        </button>
+                        <div
+                            v-if="openFaqIndex === index"
+                            class="border-t border-zinc-100 px-6 py-4 text-sm leading-relaxed text-zinc-600"
+                        >
+                            {{ faq.answer }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 10: CONTACT, MAP & GREEN INQUIRY CARD -->
+        <section class="bg-white px-6 py-16 lg:px-20 lg:py-24">
+            <div class="mx-auto grid max-w-7xl gap-10 lg:grid-cols-2 lg:gap-12">
+                <!-- Left: Contact Info + Grayscale Google Maps -->
+                <div class="flex flex-col justify-between gap-6">
+                    <div>
+                        <span class="font-fredoka text-sm font-semibold text-[#02AE40]">
+                            Hubungi Panitia
+                        </span>
+                        <h2
+                            class="font-fjalla mt-1 text-4xl tracking-tight text-zinc-900 uppercase lg:text-5xl"
+                        >
+                            Sekretariat Penyelenggara
+                        </h2>
+
+                        <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#02AE40]/10 text-[#02AE40]"
+                                >
+                                    <PhoneCall class="size-5" />
+                                </div>
+                                <div class="text-sm">
+                                    <div class="font-bold text-zinc-900">Telepon / WA</div>
+                                    <div class="text-zinc-600">0812-0000-0001</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#02AE40]/10 text-[#02AE40]"
+                                >
+                                    <Mail class="size-5" />
+                                </div>
+                                <div class="text-sm">
+                                    <div class="font-bold text-zinc-900">Email Resmi</div>
+                                    <div class="text-zinc-600">panitia@ujian.test</div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#02AE40]/10 text-[#02AE40]"
+                                >
+                                    <MapPin class="size-5" />
+                                </div>
+                                <div class="text-sm">
+                                    <div class="font-bold text-zinc-900">Alamat</div>
+                                    <div class="text-zinc-600">
+                                        {{
+                                            hostSchool?.address ??
+                                            'Jl. Pendidikan No. 45, Bandung'
+                                        }}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-3">
+                                <div
+                                    class="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#02AE40]/10 text-[#02AE40]"
+                                >
+                                    <Clock class="size-5" />
+                                </div>
+                                <div class="text-sm">
+                                    <div class="font-bold text-zinc-900">Jam Layanan</div>
+                                    <div class="text-zinc-600">Senin–Jumat, 07.30–15.30</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="overflow-hidden rounded-[32px] border border-zinc-200 shadow-sm">
+                        <iframe
+                            title="Lokasi Sekretariat"
+                            src="https://www.google.com/maps?q=Bandung,Indonesia&output=embed"
+                            class="h-64 w-full border-0 grayscale transition-all duration-500 hover:grayscale-0"
+                            loading="lazy"
+                            referrerpolicy="no-referrer-when-downgrade"
+                        />
+                    </div>
+                </div>
+
+                <!-- Right: Green Card with Decorative Translucent Leaf Icon -->
+                <div
+                    class="relative overflow-hidden rounded-[32px] bg-[#02AE40] p-8 text-white shadow-2xl lg:p-10"
+                >
+                    <Leaf
+                        class="pointer-events-none absolute -top-10 -right-10 size-52 -rotate-45 text-white opacity-10"
+                    />
+
+                    <div class="relative z-10">
+                        <h3 class="font-fjalla text-3xl uppercase lg:text-4xl">
+                            Kirim Pertanyaan Cepat
+                        </h3>
+                        <p class="mt-2 text-sm text-white/90">
+                            Untuk sekolah mitra, pembina, maupun calon peserta
+                            yang membutuhkan informasi pendaftaran.
+                        </p>
+
+                        <div
+                            v-if="contactSubmitted"
+                            class="mt-6 flex items-center gap-3 rounded-2xl bg-white/15 p-4 text-sm text-white ring-1 ring-white/25"
+                        >
+                            <CheckCircle2 class="size-5 shrink-0 text-[#CCDC0A]" />
+                            <span>
+                                Pesan contoh berhasil dicatat (mode preview).
+                                Form ini siap dihubungkan ke email/database
+                                setelah revisi bersama dosen.
+                            </span>
+                        </div>
+
+                        <form
+                            @submit.prevent="submitInquiry"
+                            class="mt-6 space-y-4"
+                        >
+                            <input
+                                v-model="contactName"
+                                type="text"
+                                required
+                                placeholder="Nama Lengkap / Asal Sekolah"
+                                class="custom-input w-full rounded-2xl bg-white px-4 py-3.5 text-sm text-zinc-900 placeholder:text-zinc-400"
+                            />
+                            <input
+                                v-model="contactEmail"
+                                type="email"
+                                required
+                                placeholder="Alamat Email"
+                                class="custom-input w-full rounded-2xl bg-white px-4 py-3.5 text-sm text-zinc-900 placeholder:text-zinc-400"
+                            />
+                            <textarea
+                                v-model="contactMessage"
+                                required
+                                placeholder="Tulis pertanyaan seputar ujian sekolah atau pendaftaran olimpiade..."
+                                class="custom-input h-32 w-full resize-none rounded-2xl bg-white px-4 py-3.5 text-sm text-zinc-900 placeholder:text-zinc-400"
+                            />
+                            <button
+                                type="submit"
+                                class="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-[#CCDC0A] px-6 py-4 text-sm font-bold text-zinc-900 shadow-md transition-all hover:bg-white"
+                            >
+                                Kirim Pesan
+                                <ArrowRight class="size-4" />
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- FOOTER -->
+        <footer class="border-t border-zinc-200 bg-zinc-950 px-6 py-12 text-white lg:px-20">
+            <div class="mx-auto grid max-w-7xl gap-8 md:grid-cols-4">
+                <div class="md:col-span-2">
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="flex size-10 items-center justify-center rounded-2xl bg-[#02AE40] text-white"
+                        >
+                            <Trophy class="size-5" />
+                        </div>
+                        <div class="leading-none">
+                            <div class="font-fjalla text-2xl uppercase">
+                                Cendekia CBT
+                            </div>
+                            <div
+                                class="font-fredoka mt-0.5 text-[10px] tracking-wider text-[#CCDC0A] uppercase"
+                            >
+                                {{ hostSchoolName }}
+                            </div>
+                        </div>
+                    </div>
+                    <p class="mt-4 max-w-md text-xs leading-relaxed text-zinc-400">
+                        Sistem ujian sekolah terpadu dan platform olimpiade
+                        sains lintas sekolah. Desain visual diadaptasi sesuai
+                        referensi pilihan, sementara isi konten masih dapat
+                        disesuaikan setelah diskusi bersama dosen pembimbing.
+                    </p>
+                </div>
+
+                <div>
+                    <h4 class="font-fjalla text-base text-[#CCDC0A] uppercase">
+                        Navigasi
+                    </h4>
+                    <ul class="mt-3 space-y-2 text-xs text-zinc-400">
+                        <li v-for="link in navLinks" :key="link.href">
+                            <a
+                                :href="link.href"
+                                class="transition-all hover:text-[#CCDC0A]"
+                            >
+                                {{ link.label }}
                             </a>
                         </li>
                     </ul>
                 </div>
-                <div
-                    class="relative -mb-px aspect-[335/364] w-full shrink-0 overflow-hidden rounded-t-lg bg-[#fff2f2] lg:mb-0 lg:-ml-px lg:aspect-auto lg:w-[438px] lg:rounded-t-none lg:rounded-r-lg dark:bg-[#1D0002]"
-                >
-                    <!-- Laravel Logo -->
-                    <svg
-                        class="w-full max-w-none translate-y-0 text-[#F53003] opacity-100 transition-all duration-750 dark:text-[#F61500] starting:opacity-0 motion-safe:starting:translate-y-6"
-                        viewBox="0 0 438 104"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <path
-                            d="M17.2036 -3H0V102.197H49.5189V86.7187H17.2036V-3Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M110.256 41.6337C108.061 38.1275 104.945 35.3731 100.905 33.3681C96.8667 31.3647 92.8016 30.3618 88.7131 30.3618C83.4247 30.3618 78.5885 31.3389 74.201 33.2923C69.8111 35.2456 66.0474 37.928 62.9059 41.3333C59.7643 44.7401 57.3198 48.6726 55.5754 53.1293C53.8287 57.589 52.9572 62.274 52.9572 67.1813C52.9572 72.1925 53.8287 76.8995 55.5754 81.3069C57.3191 85.7173 59.7636 89.6241 62.9059 93.0293C66.0474 96.4361 69.8119 99.1155 74.201 101.069C78.5885 103.022 83.4247 103.999 88.7131 103.999C92.8016 103.999 96.8667 102.997 100.905 100.994C104.945 98.9911 108.061 96.2359 110.256 92.7282V102.195H126.563V32.1642H110.256V41.6337ZM108.76 75.7472C107.762 78.4531 106.366 80.8078 104.572 82.8112C102.776 84.8161 100.606 86.4183 98.0637 87.6206C95.5202 88.823 92.7004 89.4238 89.6103 89.4238C86.5178 89.4238 83.7252 88.823 81.2324 87.6206C78.7388 86.4183 76.5949 84.8161 74.7998 82.8112C73.004 80.8078 71.6319 78.4531 70.6856 75.7472C69.7356 73.0421 69.2644 70.1868 69.2644 67.1821C69.2644 64.1758 69.7356 61.3205 70.6856 58.6154C71.6319 55.9102 73.004 53.5571 74.7998 51.5522C76.5949 49.5495 78.738 47.9451 81.2324 46.7427C83.7252 45.5404 86.5178 44.9396 89.6103 44.9396C92.7012 44.9396 95.5202 45.5404 98.0637 46.7427C100.606 47.9451 102.776 49.5487 104.572 51.5522C106.367 53.5571 107.762 55.9102 108.76 58.6154C109.756 61.3205 110.256 64.1758 110.256 67.1821C110.256 70.1868 109.756 73.0421 108.76 75.7472Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M242.805 41.6337C240.611 38.1275 237.494 35.3731 233.455 33.3681C229.416 31.3647 225.351 30.3618 221.262 30.3618C215.974 30.3618 211.138 31.3389 206.75 33.2923C202.36 35.2456 198.597 37.928 195.455 41.3333C192.314 44.7401 189.869 48.6726 188.125 53.1293C186.378 57.589 185.507 62.274 185.507 67.1813C185.507 72.1925 186.378 76.8995 188.125 81.3069C189.868 85.7173 192.313 89.6241 195.455 93.0293C198.597 96.4361 202.361 99.1155 206.75 101.069C211.138 103.022 215.974 103.999 221.262 103.999C225.351 103.999 229.416 102.997 233.455 100.994C237.494 98.9911 240.611 96.2359 242.805 92.7282V102.195H259.112V32.1642H242.805V41.6337ZM241.31 75.7472C240.312 78.4531 238.916 80.8078 237.122 82.8112C235.326 84.8161 233.156 86.4183 230.614 87.6206C228.07 88.823 225.251 89.4238 222.16 89.4238C219.068 89.4238 216.275 88.823 213.782 87.6206C211.289 86.4183 209.145 84.8161 207.35 82.8112C205.554 80.8078 204.182 78.4531 203.236 75.7472C202.286 73.0421 201.814 70.1868 201.814 67.1821C201.814 64.1758 202.286 61.3205 203.236 58.6154C204.182 55.9102 205.554 53.5571 207.35 51.5522C209.145 49.5495 211.288 47.9451 213.782 46.7427C216.275 45.5404 219.068 44.9396 222.16 44.9396C225.251 44.9396 228.07 45.5404 230.614 46.7427C233.156 47.9451 235.326 49.5487 237.122 51.5522C238.917 53.5571 240.312 55.9102 241.31 58.6154C242.306 61.3205 242.806 64.1758 242.806 67.1821C242.805 70.1868 242.305 73.0421 241.31 75.7472Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M438 -3H421.694V102.197H438V-3Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M139.43 102.197H155.735V48.2834H183.712V32.1665H139.43V102.197Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M324.49 32.1665L303.995 85.794L283.498 32.1665H266.983L293.748 102.197H314.242L341.006 32.1665H324.49Z"
-                            fill="currentColor"
-                        />
-                        <path
-                            d="M376.571 30.3656C356.603 30.3656 340.797 46.8497 340.797 67.1828C340.797 89.6597 356.094 104 378.661 104C391.29 104 399.354 99.1488 409.206 88.5848L398.189 80.0226C398.183 80.031 389.874 90.9895 377.468 90.9895C363.048 90.9895 356.977 79.3111 356.977 73.269H411.075C413.917 50.1328 398.775 30.3656 376.571 30.3656ZM357.02 61.0967C357.145 59.7487 359.023 43.3761 376.442 43.3761C393.861 43.3761 395.978 59.7464 396.099 61.0967H357.02Z"
-                            fill="currentColor"
-                        />
-                    </svg>
 
-                    <!-- 13 -->
-                    <svg
-                        class="relative -mt-[6.6rem] -ml-8 w-[438px] max-w-none [--stroke-color:#1B1B18] lg:ml-0 dark:[--stroke-color:#FF750F]"
-                        viewBox="0 0 440 392"
-                        fill="none"
-                        xmlns="http://www.w3.org/2000/svg"
-                    >
-                        <g
-                            class="text-[#1B1B18] opacity-100 mix-blend-darken transition-all delay-300 duration-750 dark:text-black dark:mix-blend-normal starting:opacity-0"
-                        >
-                            <mask
-                                id="path-1-mask"
-                                maskUnits="userSpaceOnUse"
-                                x="-0.328613"
-                                y="103"
-                                width="338"
-                                height="299"
-                                fill="black"
-                            >
-                                <rect
-                                    fill="white"
-                                    x="-0.328613"
-                                    y="103"
-                                    width="338"
-                                    height="299"
-                                />
-                                <path
-                                    d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                                />
-                                <path
-                                    d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                                />
-                            </mask>
-                            <path
-                                d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M234.936 400.8C204.136 400.8 178.936 392.4 159.336 375.6C140.136 358.8 130.536 337 130.536 310.2H200.736C200.736 318.2 203.736 324.8 209.736 330C215.736 335.2 223.736 337.8 233.736 337.8C243.336 337.8 251.136 335 257.136 329.4C263.536 323.8 266.736 316.6 266.736 307.8C266.736 299.8 263.936 293.2 258.336 288C252.736 282.8 245.536 280.2 236.736 280.2H199.536V218.4H236.736C243.536 218.4 249.336 216 254.136 211.2C258.936 206.4 261.336 200.4 261.336 193.2C261.336 184.8 258.736 178.2 253.536 173.4C248.336 168.6 241.736 166.2 233.736 166.2C226.536 166.2 220.336 168.4 215.136 172.8C210.336 177.2 207.936 182.8 207.936 189.6H141.336C141.336 164.8 150.136 144.6 167.736 129C185.336 113 207.936 105 235.536 105C263.136 105 285.536 112.2 302.736 126.6C320.336 141 329.136 160 329.136 183.6C329.136 200.8 324.536 214.8 315.336 225.6C306.136 236 294.336 243.2 279.936 247.2C297.136 252 310.736 260.2 320.736 271.8C331.136 283.4 336.336 298 336.336 315.6C336.336 340.4 326.936 360.8 308.136 376.8C289.336 392.8 264.936 400.8 234.936 400.8Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-1-mask)"
-                            />
-                            <path
-                                d="M26.8714 167.6H1.67139V105.2H94.6714V400.2H26.8714V167.6Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-1-mask)"
-                            />
-                        </g>
-
-                        <g
-                            class="text-[#F3BEC7] opacity-100 transition-all delay-400 duration-750 dark:text-[#4B0600] starting:opacity-0 motion-safe:starting:-translate-x-[26px]"
-                        >
-                            <mask
-                                id="path-2-mask"
-                                maskUnits="userSpaceOnUse"
-                                x="25.3357"
-                                y="103"
-                                width="338"
-                                height="299"
-                                fill="black"
-                            >
-                                <rect
-                                    fill="white"
-                                    x="25.3357"
-                                    y="103"
-                                    width="338"
-                                    height="299"
-                                />
-                                <path
-                                    d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                                />
-                                <path
-                                    d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                                />
-                            </mask>
-                            <path
-                                d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M260.6 400.8C229.8 400.8 204.6 392.4 185 375.6C165.8 358.8 156.2 337 156.2 310.2H226.4C226.4 318.2 229.4 324.8 235.4 330C241.4 335.2 249.4 337.8 259.4 337.8C269 337.8 276.8 335 282.8 329.4C289.2 323.8 292.4 316.6 292.4 307.8C292.4 299.8 289.6 293.2 284 288C278.4 282.8 271.2 280.2 262.4 280.2H225.2V218.4H262.4C269.2 218.4 275 216 279.8 211.2C284.6 206.4 287 200.4 287 193.2C287 184.8 284.4 178.2 279.2 173.4C274 168.6 267.4 166.2 259.4 166.2C252.2 166.2 246 168.4 240.8 172.8C236 177.2 233.6 182.8 233.6 189.6H167C167 164.8 175.8 144.6 193.4 129C211 113 233.6 105 261.2 105C288.8 105 311.2 112.2 328.4 126.6C346 141 354.8 160 354.8 183.6C354.8 200.8 350.2 214.8 341 225.6C331.8 236 320 243.2 305.6 247.2C322.8 252 336.4 260.2 346.4 271.8C356.8 283.4 362 298 362 315.6C362 340.4 352.6 360.8 333.8 376.8C315 392.8 290.6 400.8 260.6 400.8Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-2-mask)"
-                            />
-                            <path
-                                d="M52.5357 167.6H27.3357V105.2H120.336V400.2H52.5357V167.6Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-2-mask)"
-                            />
-                        </g>
-
-                        <g
-                            class="text-[#F8B803] opacity-100 mix-blend-color transition-all delay-400 duration-750 dark:text-[#391800] dark:mix-blend-hard-light starting:opacity-0 motion-safe:starting:-translate-x-[51px]"
-                        >
-                            <mask
-                                id="path-3-mask"
-                                maskUnits="userSpaceOnUse"
-                                x="51"
-                                y="103"
-                                width="338"
-                                height="299"
-                                fill="black"
-                            >
-                                <rect
-                                    fill="white"
-                                    x="51"
-                                    y="103"
-                                    width="338"
-                                    height="299"
-                                />
-                                <path
-                                    d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                                />
-                                <path
-                                    d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                                />
-                            </mask>
-                            <path
-                                d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M286.264 400.8C255.464 400.8 230.264 392.4 210.664 375.6C191.464 358.8 181.864 337 181.864 310.2H252.064C252.064 318.2 255.064 324.8 261.064 330C267.064 335.2 275.064 337.8 285.064 337.8C294.664 337.8 302.464 335 308.464 329.4C314.864 323.8 318.064 316.6 318.064 307.8C318.064 299.8 315.264 293.2 309.664 288C304.064 282.8 296.864 280.2 288.064 280.2H250.864V218.4H288.064C294.864 218.4 300.664 216 305.464 211.2C310.264 206.4 312.664 200.4 312.664 193.2C312.664 184.8 310.064 178.2 304.864 173.4C299.664 168.6 293.064 166.2 285.064 166.2C277.864 166.2 271.664 168.4 266.464 172.8C261.664 177.2 259.264 182.8 259.264 189.6H192.664C192.664 164.8 201.464 144.6 219.064 129C236.664 113 259.264 105 286.864 105C314.464 105 336.864 112.2 354.064 126.6C371.664 141 380.464 160 380.464 183.6C380.464 200.8 375.864 214.8 366.664 225.6C357.464 236 345.664 243.2 331.264 247.2C348.464 252 362.064 260.2 372.064 271.8C382.464 283.4 387.664 298 387.664 315.6C387.664 340.4 378.264 360.8 359.464 376.8C340.664 392.8 316.264 400.8 286.264 400.8Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-3-mask)"
-                            />
-                            <path
-                                d="M78.2 167.6H53V105.2H146V400.2H78.2V167.6Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-3-mask)"
-                            />
-                        </g>
-
-                        <g
-                            class="text-[#F3BEC7] opacity-100 mix-blend-multiply transition-all delay-400 duration-750 dark:text-[#733000] dark:mix-blend-normal starting:opacity-0 motion-safe:starting:-translate-x-[78px]"
-                        >
-                            <mask
-                                id="path-4-mask"
-                                maskUnits="userSpaceOnUse"
-                                x="76.6643"
-                                y="103"
-                                width="338"
-                                height="299"
-                                fill="black"
-                            >
-                                <rect
-                                    fill="white"
-                                    x="76.6643"
-                                    y="103"
-                                    width="338"
-                                    height="299"
-                                />
-                                <path
-                                    d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                                />
-                                <path
-                                    d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                                />
-                            </mask>
-                            <path
-                                d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M311.929 400.8C281.129 400.8 255.929 392.4 236.329 375.6C217.129 358.8 207.529 337 207.529 310.2H277.729C277.729 318.2 280.729 324.8 286.729 330C292.729 335.2 300.729 337.8 310.729 337.8C320.329 337.8 328.129 335 334.129 329.4C340.529 323.8 343.729 316.6 343.729 307.8C343.729 299.8 340.929 293.2 335.329 288C329.729 282.8 322.529 280.2 313.729 280.2H276.529V218.4H313.729C320.529 218.4 326.329 216 331.129 211.2C335.929 206.4 338.329 200.4 338.329 193.2C338.329 184.8 335.729 178.2 330.529 173.4C325.329 168.6 318.729 166.2 310.729 166.2C303.529 166.2 297.329 168.4 292.129 172.8C287.329 177.2 284.929 182.8 284.929 189.6H218.329C218.329 164.8 227.129 144.6 244.729 129C262.329 113 284.929 105 312.529 105C340.129 105 362.529 112.2 379.729 126.6C397.329 141 406.129 160 406.129 183.6C406.129 200.8 401.529 214.8 392.329 225.6C383.129 236 371.329 243.2 356.929 247.2C374.129 252 387.729 260.2 397.729 271.8C408.129 283.4 413.329 298 413.329 315.6C413.329 340.4 403.929 360.8 385.129 376.8C366.329 392.8 341.929 400.8 311.929 400.8Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-4-mask)"
-                            />
-                            <path
-                                d="M103.864 167.6H78.6643V105.2H171.664V400.2H103.864V167.6Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-4-mask)"
-                            />
-                        </g>
-
-                        <g
-                            class="text-[#F3BEC7] opacity-100 mix-blend-hard-light transition-all delay-400 duration-750 dark:text-[#4B0600] starting:opacity-0 motion-safe:starting:-translate-x-[102px]"
-                        >
-                            <mask
-                                id="path-5-mask"
-                                maskUnits="userSpaceOnUse"
-                                x="102.329"
-                                y="103"
-                                width="338"
-                                height="299"
-                                fill="black"
-                            >
-                                <rect
-                                    fill="white"
-                                    x="102.329"
-                                    y="103"
-                                    width="338"
-                                    height="299"
-                                />
-                                <path
-                                    d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                                />
-                                <path
-                                    d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                                />
-                            </mask>
-                            <path
-                                d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                                fill="currentColor"
-                            />
-                            <path
-                                d="M337.593 400.8C306.793 400.8 281.593 392.4 261.993 375.6C242.793 358.8 233.193 337 233.193 310.2H303.393C303.393 318.2 306.393 324.8 312.393 330C318.393 335.2 326.393 337.8 336.393 337.8C345.993 337.8 353.793 335 359.793 329.4C366.193 323.8 369.393 316.6 369.393 307.8C369.393 299.8 366.593 293.2 360.993 288C355.393 282.8 348.193 280.2 339.393 280.2H302.193V218.4H339.393C346.193 218.4 351.993 216 356.793 211.2C361.593 206.4 363.993 200.4 363.993 193.2C363.993 184.8 361.393 178.2 356.193 173.4C350.993 168.6 344.393 166.2 336.393 166.2C329.193 166.2 322.993 168.4 317.793 172.8C312.993 177.2 310.593 182.8 310.593 189.6H243.993C243.993 164.8 252.793 144.6 270.393 129C287.993 113 310.593 105 338.193 105C365.793 105 388.193 112.2 405.393 126.6C422.993 141 431.793 160 431.793 183.6C431.793 200.8 427.193 214.8 417.993 225.6C408.793 236 396.993 243.2 382.593 247.2C399.793 252 413.393 260.2 423.393 271.8C433.793 283.4 438.993 298 438.993 315.6C438.993 340.4 429.593 360.8 410.793 376.8C391.993 392.8 367.593 400.8 337.593 400.8Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-5-mask)"
-                            />
-                            <path
-                                d="M129.529 167.6H104.329V105.2H197.329V400.2H129.529V167.6Z"
-                                stroke="var(--stroke-color)"
-                                stroke-width="2.4"
-                                mask="url(#path-5-mask)"
-                            />
-                        </g>
-                    </svg>
-                    <div
-                        class="absolute inset-0 rounded-t-lg shadow-[inset_0px_0px_0px_1px_rgba(26,26,0,0.16)] lg:rounded-t-none lg:rounded-r-lg dark:shadow-[inset_0px_0px_0px_1px_#fffaed2d]"
-                    ></div>
+                <div>
+                    <h4 class="font-fjalla text-base text-[#CCDC0A] uppercase">
+                        Akses Cepat
+                    </h4>
+                    <ul class="mt-3 space-y-2 text-xs text-zinc-400">
+                        <li>
+                            <Link :href="login()" class="hover:text-[#CCDC0A]">
+                                Masuk Akun
+                            </Link>
+                        </li>
+                        <li>
+                            <Link :href="register()" class="hover:text-[#CCDC0A]">
+                                Daftar Peserta Olimpiade
+                            </Link>
+                        </li>
+                        <li>
+                            <a href="#sertifikat" class="hover:text-[#CCDC0A]">
+                                Cek Keaslian Sertifikat
+                            </a>
+                        </li>
+                    </ul>
                 </div>
-            </main>
-        </div>
-        <div class="hidden h-14.5 lg:block"></div>
+            </div>
+            <div
+                class="mx-auto mt-10 max-w-7xl border-t border-zinc-800 pt-6 text-center text-xs text-zinc-500"
+            >
+                &copy; 2026 {{ hostSchoolName }}. Platform Ujian Sekolah &amp;
+                Olimpiade.
+            </div>
+        </footer>
     </div>
 </template>
