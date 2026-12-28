@@ -35,9 +35,9 @@ class DatabaseSeeder extends Seeder
             [
                 'name' => 'SMA Methodist',
                 'level' => 'SMA',
-                'city' => 'Bandung',
+                'city' => 'Medan',
                 'is_host' => true,
-                'address' => 'Jl. Pendidikan No. 45, Bandung',
+                'address' => 'Jl. Hang Tuah No. 4, Madras Hulu, Kec. Medan Polonia, Kota Medan, Sumatera Utara 20152',
             ],
         );
 

@@ -1632,7 +1632,7 @@ function submitInquiry(): void {
                                     <div class="text-zinc-600">
                                         {{
                                             hostSchool?.address ??
-                                            'Jl. Pendidikan No. 45, Bandung'
+                                            'Jl. Hang Tuah No. 4, Madras Hulu, Kec. Medan Polonia, Kota Medan, Sumatera Utara 20152'
                                         }}
                                     </div>
                                 </div>
@@ -1654,7 +1654,7 @@ function submitInquiry(): void {
                     <div class="overflow-hidden rounded-[32px] border border-sky-100 shadow-sm">
                         <iframe
                             title="Lokasi Sekretariat"
-                            src="https://www.google.com/maps?q=Bandung,Indonesia&output=embed"
+                            src="https://www.google.com/maps?q=SMA+Methodist+1+Medan,+Jl.+Hang+Tuah+No.+4,+Medan&output=embed"
                             class="h-64 w-full border-0 grayscale transition-all duration-500 hover:grayscale-0"
                             loading="lazy"
                             referrerpolicy="no-referrer-when-downgrade"
