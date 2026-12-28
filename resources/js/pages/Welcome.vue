@@ -472,9 +472,13 @@ function submitInquiry(): void {
                 >
                     <Link href="/" class="flex items-center gap-3">
                         <div
-                            class="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#38BDF8] via-[#0284C7] to-[#0B2545] text-white shadow-md transition-all"
+                            class="flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-md ring-1 ring-sky-200/60 transition-all"
                         >
-                            <Trophy class="size-5" />
+                            <img
+                                src="/images/logo-mark.png"
+                                alt="Logo Methodist"
+                                class="size-full object-contain"
+                            />
                         </div>
                         <div class="leading-none">
                             <div
@@ -1734,9 +1738,13 @@ function submitInquiry(): void {
                 <div class="md:col-span-2">
                     <div class="flex items-center gap-3">
                         <div
-                            class="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-[#38BDF8] via-[#0284C7] to-[#0B2545] text-white"
+                            class="flex size-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1 shadow-md"
                         >
-                            <Trophy class="size-5" />
+                            <img
+                                src="/images/logo-mark.png"
+                                alt="Logo Methodist"
+                                class="size-full object-contain"
+                            />
                         </div>
                         <div class="leading-none">
                             <div class="font-fjalla text-2xl uppercase">
